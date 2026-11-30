@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Amigo Secreto</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f3d2e;color:#fff;font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+.box{max-width:420px;width:100%}
+h1{font-size:26px;margin:0 0 6px}
+p{color:#cfe3d9;margin:6px 0}
+.gift{width:min(220px,60vw);display:block;margin:16px auto}
+.lid{transition:transform .6s ease;transform-origin:50% 100%}
+.open .lid{transform:translateY(-38px) rotate(-12deg)}
+.name{font-size:clamp(36px,11vw,54px);font-weight:800;line-height:1.05;color:#f2c14e;margin:6px 0 16px;overflow-wrap:anywhere}
+.pres{background:rgba(255,255,255,.1);border-radius:14px;padding:12px 14px;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 0}
+.pres strong{display:block;color:#f2c14e;margin-bottom:4px}
+button{font:700 18px system-ui,sans-serif;background:#d0172f;color:#fff;border:0;border-radius:14px;min-height:56px;width:100%;cursor:pointer}
+button:focus-visible{outline:3px solid #f2c14e;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.lid{transition:none}}
+</style>
+</head>
+<body>
+<div class="box">
+  <svg class="gift" id="gift" viewBox="0 0 200 180" aria-hidden="true">
+    <ellipse cx="100" cy="172" rx="80" ry="7" fill="rgba(0,0,0,.25)"/>
+    <rect x="30" y="70" width="140" height="100" rx="8" fill="#d0172f"/>
+    <rect x="92" y="70" width="16" height="100" fill="#f2c14e"/>
+    <g class="lid">
+      <rect x="22" y="48" width="156" height="28" rx="6" fill="#e8283f"/>
+      <rect x="92" y="48" width="16" height="28" fill="#f2c14e"/>
+      <path d="M100 48 C80 20 55 26 66 42 C72 50 90 50 100 48 C110 50 128 50 134 42 C145 26 120 20 100 48Z" fill="#f2c14e"/>
+    </g>
+  </svg>
+  <div id="antes">
+    <h1 id="ola">Amigo Secreto da Família</h1>
+    <p>Confira se ninguém está olhando a tela.</p>
+    <button id="ver" style="margin-top:18px">Ver quem eu tirei</button>
+  </div>
+  <div id="depois" hidden>
+    <p>Você tirou:</p>
+    <div class="name" id="tirou"></div>
+    <p id="det"></p>
+    <div class="pres" id="pres" hidden><strong id="presT"></strong><span id="presL"></span></div>
+  </div>
+  <p id="erro" hidden>Este link está incompleto. Peça para quem organizou enviar de novo.</p>
+</div>
+<script>
+{
+const ks=seed=>{let x=seed>>>0||1;return()=>{x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0;return x&255}};
+const SEGREDO=0x5f3a9c21;
+function decodificar(c){
+  if(!/^[0-9a-f]{6,}$/.test(c)||c.length%2)return null;
+  const s=parseInt(c.slice(0,4),16),k=ks(SEGREDO^(s*2654435761)),h=c.slice(4),b=new Uint8Array(h.length/2);
+  for(let i=0;i<b.length;i++)b[i]=parseInt(h.substr(i*2,2),16)^k();
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(b).split('\u001f')}catch(e){return null}
+}
+const $=id=>document.getElementById(id);
+const h=(location.hash||'').replace(/^#r-/,'').replace(/^#/,'');
+const d=decodificar(h);
+if(!d||d.length<2){$('antes').hidden=true;$('erro').hidden=false}
+else{
+  $('ola').textContent=`Olá, ${d[0]}!`;
+  $('ver').addEventListener('click',()=>{
+    $('tirou').textContent=d[1];
+    $('det').textContent=[d[2]&&`Valor: ${d[2]}`,d[3]&&`Troca: ${d[3]}`].filter(Boolean).join(' · ');
+    if(d[4]){$('presT').textContent=`Lista de presentes de ${d[1]}:`;$('presL').textContent=d[4];$('pres').hidden=false}
+    $('antes').hidden=true;$('depois').hidden=false;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>$('gift').classList.add('open')));
+  });
+}
+}
+</script>
+</body>
+</html>
